@@ -1,0 +1,18 @@
+NOTICES — Unduh v0.1.0
+======================
+
+Kode lapisan Unduh (perintah Bahasa Indonesia, pembersihan transkrip,
+pemilihan subtitle, penamaan berkas, meta.json) adalah karya kami dan
+dilisensikan dengan Apache License 2.0 — lihat berkas LICENSE.
+
+Unduh berdiri di atas perangkat lunak pihak ketiga berikut:
+
+yt-dlp
+------
+- Peran   : mesin ekstraktor & pengunduh (satu-satunya dependensi runtime).
+- Situs   : https://github.com/yt-dlp/yt-dlp
+- Lisensi : Unlicense (domain publik).
+- Versi teruji saat rilis ini dibuat: 2026.11.23.
+- Catatan : yt-dlp BUKAN karya kami. Yang kami tulis adalah lapisan
+  di atasnya. Hormati syarat layanan platform asal video dan hak
+  cipta pemilik konten saat memakai tool ini.

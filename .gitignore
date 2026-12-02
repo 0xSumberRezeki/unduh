@@ -1,0 +1,12 @@
+__pycache__/
+*.egg-info/
+build/
+dist/
+venv/
+.venv/
+demo-hasil/
+hasil-unduh/
+*.mp4
+*.webm
+*.mkv
+*.vtt
