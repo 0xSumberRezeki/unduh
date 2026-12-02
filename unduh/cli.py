@@ -1,21 +1,26 @@
 """Antarmuka baris perintah Unduh.
 
 Perintah:
-  unduh info  <url>              — lihat metadata & subtitle, tanpa unduh
-  unduh ambil <url> [--maks 720] — unduh video + subtitle + meta.json
-  unduh teks  <url>              — ambil subtitle, jadikan transkrip.txt bersih
+  unduh info   <url>              — lihat metadata & subtitle, tanpa unduh
+  unduh ambil  <url> [--maks 720] — unduh video + subtitle + meta.json
+  unduh teks   <url>              — ambil subtitle, jadikan transkrip.txt bersih
+  unduh potong <berkas> --mulai T --sampai T [--model small]
+                                  — potong video LOKAL jadi klip vertikal
+                                    9:16 + subtitle bakar (butuh extra
+                                    'potong': faster-whisper)
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 import tempfile
 from datetime import datetime
 from pathlib import Path
 
-from . import __version__, inti
+from . import __version__, inti, potong
 from .inti import KesalahanUnduh
 
 
@@ -217,6 +222,97 @@ def perintah_teks(args) -> int:
     return 0
 
 
+def perintah_potong(args) -> int:
+    berkas = Path(args.berkas)
+    if not berkas.exists():
+        raise KesalahanUnduh(
+            f"Berkas video tidak ditemukan: {berkas}",
+            kode_keluar=2,
+            kategori="berkas",
+        )
+    try:
+        mulai = potong.urai_waktu(args.mulai)
+        sampai = potong.urai_waktu(args.sampai)
+    except ValueError as e:
+        raise KesalahanUnduh(
+            f"Format waktu tidak dikenal: {e}. Contoh yang benar: "
+            "00:01:01, 01:30, atau 90.",
+            kode_keluar=2,
+            kategori="waktu",
+        )
+    potong.validasi_rentang(mulai, sampai)
+
+    keluaran = (
+        Path(args.keluaran)
+        if args.keluaran
+        else berkas.with_name(berkas.stem + "-klip.mp4")
+    )
+    berkas_srt_samping = keluaran.with_suffix(".srt")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        folder_tmp = Path(tmp)
+        if args.srt:
+            # SRT dari pengguna: diasumsikan SUDAH tergeser ke nol.
+            mentah = Path(args.srt).read_text(encoding="utf-8", errors="replace")
+            kue_geser = inti.urai_kue(mentah)
+            print(f"Memakai SRT sendiri: {args.srt} "
+                  f"({len(kue_geser)} baris, transkrip dilewati)")
+        else:
+            kue_absolut, detik_proses = potong.transkrip_segmen(
+                berkas, mulai, sampai, args.model, folder_tmp
+            )
+            kue_geser = potong.geser_kue(
+                kue_absolut, int(round(mulai * 1000)), int(round(sampai * 1000))
+            )
+            print(f"Transkrip selesai: model {args.model}, "
+                  f"{len(kue_geser)} baris pada segmen, "
+                  f"proses {detik_proses:.1f} detik")
+
+        path_srt = None
+        if kue_geser:
+            path_srt = folder_tmp / "segmen.srt"
+            konten_srt = inti.kue_ke_srt(potong.kue_rapi(kue_geser))
+            path_srt.write_text(konten_srt, encoding="utf-8")
+            berkas_srt_samping.write_text(konten_srt, encoding="utf-8")
+        else:
+            print("Tidak ada ucapan terdeteksi pada segmen; "
+                  "klip dibuat tanpa subtitle bakar.")
+
+        perintah = potong.bangun_perintah_ffmpeg(
+            berkas, mulai, sampai, path_srt, keluaran
+        )
+        proc = subprocess.run(perintah, capture_output=True, text=True)
+        if proc.returncode != 0 or not keluaran.exists():
+            baris = [b for b in proc.stderr.splitlines() if b.strip()]
+            rincian = baris[-1] if baris else "tidak ada rincian dari ffmpeg"
+            raise KesalahanUnduh(
+                f"ffmpeg gagal membuat klip: {rincian}",
+                kode_keluar=1,
+                kategori="ffmpeg",
+            )
+
+    proc = subprocess.run(
+        potong.bangun_perintah_ffprobe(keluaran),
+        capture_output=True, text=True,
+    )
+    if proc.returncode == 0:
+        ringkas = potong.ringkasan_probe(json.loads(proc.stdout))
+        durasi = ringkas["durasi_detik"]
+        ukuran = ringkas["ukuran_byte"]
+        print(f"Klip jadi   : {keluaran}")
+        print(f"Resolusi    : {ringkas['resolusi']}")
+        print(f"Durasi      : {durasi:.1f} detik" if durasi is not None
+              else "Durasi      : -")
+        print(f"Ukuran      : {ukuran / 1_000_000:.1f} MB"
+              if ukuran is not None else "Ukuran      : -")
+        if kue_geser:
+            print(f"Subtitle    : terbakar di video; SRT tersimpan di "
+                  f"{berkas_srt_samping}")
+    else:
+        print(f"Klip jadi   : {keluaran} (ffprobe gagal membaca hasilnya)")
+    return 0
+
+
 def buat_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="unduh",
@@ -245,14 +341,34 @@ def buat_parser() -> argparse.ArgumentParser:
                         help="folder dasar hasil (bawaan: folder ini)")
     p_teks.set_defaults(fungsi=perintah_teks)
 
+    p_potong = sub.add_parser(
+        "potong",
+        help="potong video lokal jadi klip vertikal 9:16 + subtitle bakar",
+    )
+    p_potong.add_argument("berkas", help="berkas video lokal (mp4, mkv, ...)")
+    p_potong.add_argument("--mulai", required=True,
+                          help="waktu mulai, mis. 00:01:01 atau 61.5")
+    p_potong.add_argument("--sampai", required=True,
+                          help="waktu selesai, mis. 00:02:00")
+    p_potong.add_argument("--model", default=potong.MODEL_BAWAAN,
+                          help="model faster-whisper (bawaan: small)")
+    p_potong.add_argument("--keluaran", default=None,
+                          help="berkas mp4 hasil (bawaan: <nama>-klip.mp4 "
+                               "di sebelah berkas sumber)")
+    p_potong.add_argument("--srt", default=None,
+                          help="pakai berkas SRT sendiri yang SUDAH tergeser "
+                               "ke nol; tahap transkrip dilewati")
+    p_potong.set_defaults(fungsi=perintah_potong)
+
     return parser
 
 
 def main(argv=None) -> int:
     parser = buat_parser()
     args = parser.parse_args(argv)
-    if not inti.validasi_url(args.url):
-        print(f"Gagal: '{args.url}' bukan URL http/https yang valid.",
+    url = getattr(args, "url", None)
+    if url is not None and not inti.validasi_url(url):
+        print(f"Gagal: '{url}' bukan URL http/https yang valid.",
               file=sys.stderr)
         return 2
     try:

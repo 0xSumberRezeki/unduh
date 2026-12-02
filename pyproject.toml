@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "unduh-video"
-version = "0.1.0"
+version = "0.2.0"
 description = "Pengunduh video untuk agen AI — ambil video + transkrip bersih, siap dipotong. Lapisan Bahasa Indonesia di atas yt-dlp."
 readme = "README.md"
 license = { text = "Apache-2.0" }
@@ -12,6 +12,13 @@ requires-python = ">=3.10"
 authors = [{ name = "0xSumberRezeki" }]
 dependencies = [
     "yt-dlp>=2026.11.23",
+]
+
+[project.optional-dependencies]
+# Extra 'potong': transkrip lokal untuk perintah `unduh potong`.
+# Inti Unduh tetap ringan — faster-whisper hanya dipasang bila diminta.
+potong = [
+    "faster-whisper>=1.0",
 ]
 
 [project.scripts]

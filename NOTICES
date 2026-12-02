@@ -1,4 +1,4 @@
-NOTICES — Unduh v0.1.0
+NOTICES — Unduh v0.2.0
 ======================
 
 Kode lapisan Unduh (perintah Bahasa Indonesia, pembersihan transkrip,
@@ -16,3 +16,14 @@ yt-dlp
 - Catatan : yt-dlp BUKAN karya kami. Yang kami tulis adalah lapisan
   di atasnya. Hormati syarat layanan platform asal video dan hak
   cipta pemilik konten saat memakai tool ini.
+
+faster-whisper (OPSIONAL — hanya extra 'potong')
+------------------------------------------------
+- Peran   : transkrip ucapan lokal untuk perintah `unduh potong`.
+  Hanya terpasang bila pengguna memasang extra-nya:
+  pip install "unduh-video[potong]"
+- Situs   : https://github.com/SYSTRAN/faster-whisper
+- Lisensi : MIT License (Copyright (c) 2023 SYSTRAN).
+- Catatan : faster-whisper BUKAN karya kami. Model Whisper yang
+  dipakainya (mis. Systran/faster-whisper-small) diunduh dari
+  Hugging Face resmi; Unduh tidak memakai cermin pihak ketiga.
