@@ -154,7 +154,7 @@ def urai_kue(konten: str) -> list[dict]:
         if len(cap) < 2:
             continue
         teks_baris = []
-        for b in baris_blok[idx_panah + 1:]:
+        for b in baris_blok[idx_panah + 1 :]:
             t = _bersihkan_baris_sub(b)
             if t:
                 teks_baris.append(t)
@@ -212,19 +212,20 @@ def bersihkan_transkrip(konten: str) -> str:
     kalimat = [k.strip() for k in _POLA_KALIMAT.findall(teks) if k.strip()]
     if len(kalimat) <= 1:
         # Tak ada tanda akhir kalimat yang cukup: kelompokkan per baris.
-        paragraf = [" ".join(baris[i:i + 5]) for i in range(0, len(baris), 5)]
+        paragraf = [" ".join(baris[i : i + 5]) for i in range(0, len(baris), 5)]
         return "\n\n".join(paragraf)
-    paragraf = [" ".join(kalimat[i:i + 4]) for i in range(0, len(kalimat), 4)]
+    paragraf = [" ".join(kalimat[i : i + 4]) for i in range(0, len(kalimat), 4)]
     return "\n\n".join(paragraf)
 
 
 # --------------------------------------------------- Pemilihan subtitle
 
+
 def _kandidat(info: dict, bahasa: str) -> list[tuple[str, str]]:
     """Daftar (kode, sumber) untuk satu awalan bahasa, mis. 'id' -> id, id-ID."""
     hasil: list[tuple[str, str]] = []
     for sumber, kunci in (("manual", "subtitles"), ("otomatis", "automatic_captions")):
-        for kode in (info.get(kunci) or {}):
+        for kode in info.get(kunci) or {}:
             if kode == bahasa or kode.startswith(bahasa + "-"):
                 hasil.append((kode, sumber))
     return hasil
@@ -244,7 +245,7 @@ def pilih_subtitle(info: dict, bahasa: str) -> dict | None:
         kode, sumber = item
         return (0 if sumber == "manual" else 1, 0 if kode == bahasa else 1)
 
-    kode, sumber = sorted(kandidat, key=skor)[0]
+    kode, sumber = min(kandidat, key=skor)
     return {"kode": kode, "sumber": sumber, "bahasa": bahasa}
 
 
@@ -258,6 +259,7 @@ def pilih_subtitle_utama(info: dict) -> dict | None:
 
 
 # ---------------------------------------------------- Perintah yt-dlp
+
 
 def bangun_perintah_info(url: str) -> list[str]:
     """Perintah mengambil metadata JSON tanpa mengunduh video."""
@@ -279,10 +281,13 @@ def bangun_perintah_ambil_video(url: str, maks: int, folder: Path) -> list[str]:
     )
     return [
         cari_ytdlp(),
-        "-f", fmt,
-        "--merge-output-format", "mp4",
+        "-f",
+        fmt,
+        "--merge-output-format",
+        "mp4",
         "--no-playlist",
-        "-o", str(Path(folder) / "video.%(ext)s"),
+        "-o",
+        str(Path(folder) / "video.%(ext)s"),
         url,
     ]
 
@@ -297,11 +302,16 @@ def bangun_perintah_subtitle(
     pemilihan. Sengaja tanpa opsi cookie/login apa pun.
     """
     args = [cari_ytdlp(), "--skip-download", "--no-playlist"]
-    args.append("--write-subs" if pilihan["sumber"] == "manual" else "--write-auto-subs")
+    args.append(
+        "--write-subs" if pilihan["sumber"] == "manual" else "--write-auto-subs"
+    )
     args += [
-        "--sub-langs", pilihan["kode"],
-        "--sub-format", "vtt/srt/best",
-        "-o", str(Path(folder) / f"{nama_dasar}.%(ext)s"),
+        "--sub-langs",
+        pilihan["kode"],
+        "--sub-format",
+        "vtt/srt/best",
+        "-o",
+        str(Path(folder) / f"{nama_dasar}.%(ext)s"),
         url,
     ]
     return args
@@ -309,11 +319,12 @@ def bangun_perintah_subtitle(
 
 # ------------------------------------------------------------ Eksekusi
 
+
 def jalankan_ytdlp(args: list[str], timeout: int = 1800) -> tuple[int, str, str]:
     """Jalankan yt-dlp, kembalikan (kode keluar, stdout, stderr)."""
     try:
         proc = subprocess.run(
-            args, capture_output=True, text=True, timeout=timeout
+            args, check=False, capture_output=True, text=True, timeout=timeout
         )
     except FileNotFoundError:
         raise KesalahanUnduh(
@@ -337,10 +348,12 @@ def klasifikasi_kesalahan(stderr: str) -> tuple[str, int, str]:
     t = (stderr or "").lower()
     if "sign in to confirm" in t or "not a bot" in t:
         return (
-            "Platform menolak unduhan tamu dari jaringan ini dan meminta "
-            "masuk akun (gerbang anti-bot). Unduh TIDAK memakai cookie/login "
-            "sebagai jalan pintas — coba jalankan dari jaringan lain, "
-            "misalnya PC/rumahmu sendiri.",
+            (
+                "Platform menolak unduhan tamu dari jaringan ini dan meminta "
+                "masuk akun (gerbang anti-bot). Unduh TIDAK memakai cookie/login "
+                "sebagai jalan pintas — coba jalankan dari jaringan lain, "
+                "misalnya PC/rumahmu sendiri."
+            ),
             3,
             "gerbang-bot",
         )
@@ -358,22 +371,28 @@ def klasifikasi_kesalahan(stderr: str) -> tuple[str, int, str]:
         )
     if "unsupported url" in t:
         return (
-            "Tautan ini tidak didukung yt-dlp. Pastikan tautannya menuju "
-            "halaman video, bukan halaman lain.",
+            (
+                "Tautan ini tidak didukung yt-dlp. Pastikan tautannya menuju "
+                "halaman video, bukan halaman lain."
+            ),
             6,
             "tidak-didukung",
         )
     if "http error 403" in t or "403: forbidden" in t or "forbidden" in t:
         return (
-            "Platform menolak permintaan ini (403 Forbidden). Ini biasanya "
-            "gerbang anti-bot atau pembatasan wilayah dari jaringan ini.",
+            (
+                "Platform menolak permintaan ini (403 Forbidden). Ini biasanya "
+                "gerbang anti-bot atau pembatasan wilayah dari jaringan ini."
+            ),
             3,
             "ditolak",
         )
     if "login required" in t or "please log in" in t or "sign in" in t:
         return (
-            "Platform meminta masuk akun untuk video ini. Unduh tidak "
-            "menyediakan jalan pintas login/cookie di v0.1.",
+            (
+                "Platform meminta masuk akun untuk video ini. Unduh tidak "
+                "menyediakan jalan pintas login/cookie di v0.1."
+            ),
             3,
             "perlu-login",
         )
@@ -391,9 +410,7 @@ def klasifikasi_kesalahan(stderr: str) -> tuple[str, int, str]:
             7,
             "jaringan",
         )
-    baris_error = [
-        b.strip() for b in (stderr or "").splitlines() if "ERROR" in b
-    ]
+    baris_error = [b.strip() for b in (stderr or "").splitlines() if "ERROR" in b]
     rincian = baris_error[-1] if baris_error else "tidak ada rincian dari yt-dlp"
     return (
         f"Unduhan gagal: {rincian}",

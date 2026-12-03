@@ -13,8 +13,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from unduh import inti, potong  # noqa: E402
-from unduh.cli import buat_parser  # noqa: E402
+from unduh import inti, potong
+from unduh.cli import buat_parser
 
 
 class TesUraiWaktu(unittest.TestCase):
@@ -69,29 +69,34 @@ class TesGeserKue(unittest.TestCase):
     MULAI, SAMPAI = 61_000, 120_000
 
     def test_kue_di_dalam_bergeser_ke_nol(self):
-        hasil = potong.geser_kue([_kue(65_000, 70_000, "halo")],
-                                 self.MULAI, self.SAMPAI)
+        hasil = potong.geser_kue(
+            [_kue(65_000, 70_000, "halo")], self.MULAI, self.SAMPAI
+        )
         self.assertEqual(len(hasil), 1)
         self.assertEqual(hasil[0]["mulai_ms"], 4_000)
         self.assertEqual(hasil[0]["selesai_ms"], 9_000)
         self.assertEqual(hasil[0]["baris"], ["halo"])
 
     def test_kue_menembus_awal_dijepit(self):
-        hasil = potong.geser_kue([_kue(55_000, 65_000, "awal")],
-                                 self.MULAI, self.SAMPAI)
+        hasil = potong.geser_kue(
+            [_kue(55_000, 65_000, "awal")], self.MULAI, self.SAMPAI
+        )
         self.assertEqual(hasil[0]["mulai_ms"], 0)
         self.assertEqual(hasil[0]["selesai_ms"], 4_000)
 
     def test_kue_menembus_akhir_dijepit(self):
-        hasil = potong.geser_kue([_kue(115_000, 130_000, "akhir")],
-                                 self.MULAI, self.SAMPAI)
+        hasil = potong.geser_kue(
+            [_kue(115_000, 130_000, "akhir")], self.MULAI, self.SAMPAI
+        )
         self.assertEqual(hasil[0]["mulai_ms"], 54_000)
         self.assertEqual(hasil[0]["selesai_ms"], 59_000)
 
     def test_kue_di_luar_dibuang(self):
-        kue = [_kue(0, 30_000, "jauh sebelum"),
-               _kue(200_000, 210_000, "jauh sesudah"),
-               _kue(50_000, 61_000, "berakhir tepat di mulai")]
+        kue = [
+            _kue(0, 30_000, "jauh sebelum"),
+            _kue(200_000, 210_000, "jauh sesudah"),
+            _kue(50_000, 61_000, "berakhir tepat di mulai"),
+        ]
         self.assertEqual(potong.geser_kue(kue, self.MULAI, self.SAMPAI), [])
 
     def test_urutan_dan_isi_bertahan(self):
@@ -105,8 +110,10 @@ class TesPecahBaris(unittest.TestCase):
         self.assertEqual(potong.pecah_baris("Halo apa kabar"), ["Halo apa kabar"])
 
     def test_teks_panjang_maks_dua_baris(self):
-        teks = ("Kita kadang kadang harus berani menyampaikan pendapat "
-                "dengan jelas di depan komandan kantor polisi")
+        teks = (
+            "Kita kadang kadang harus berani menyampaikan pendapat "
+            "dengan jelas di depan komandan kantor polisi"
+        )
         baris = potong.pecah_baris(teks)
         self.assertLessEqual(len(baris), 2)
         self.assertEqual(" ".join(baris), teks)
@@ -119,8 +126,11 @@ class TesPecahBaris(unittest.TestCase):
 class TesBangunPerintahFfmpeg(unittest.TestCase):
     def setUp(self):
         self.args = potong.bangun_perintah_ffmpeg(
-            Path("/tmp/sumber.mp4"), 61.76, 120.58,
-            Path("/tmp/segmen.srt"), Path("/tmp/klip.mp4"),
+            Path("/tmp/sumber.mp4"),
+            61.76,
+            120.58,
+            Path("/tmp/segmen.srt"),
+            Path("/tmp/klip.mp4"),
         )
         self.gabung = " ".join(self.args)
 
@@ -169,8 +179,12 @@ class TesRingkasanProbe(unittest.TestCase):
         data = {
             "streams": [
                 {"codec_type": "audio", "codec_name": "aac"},
-                {"codec_type": "video", "codec_name": "h264",
-                 "width": 1080, "height": 1920},
+                {
+                    "codec_type": "video",
+                    "codec_name": "h264",
+                    "width": 1080,
+                    "height": 1920,
+                },
             ],
             "format": {"duration": "58.900000", "size": "21670769"},
         }
@@ -199,8 +213,18 @@ class TesParserPotong(unittest.TestCase):
 
     def test_model_bisa_diganti(self):
         args = buat_parser().parse_args(
-            ["potong", "v.mp4", "--mulai", "0", "--sampai", "10",
-             "--model", "base", "--keluaran", "out.mp4"]
+            [
+                "potong",
+                "v.mp4",
+                "--mulai",
+                "0",
+                "--sampai",
+                "10",
+                "--model",
+                "base",
+                "--keluaran",
+                "out.mp4",
+            ]
         )
         self.assertEqual(args.model, "base")
         self.assertEqual(args.keluaran, "out.mp4")

@@ -12,8 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from unduh import inti  # noqa: E402
-
+from unduh import inti
 
 VTT_CONTOH = """WEBVTT
 
@@ -133,7 +132,9 @@ class TesPilihSubtitle(unittest.TestCase):
         self.assertEqual((p["kode"], p["sumber"]), ("id-ID", "manual"))
 
     def test_tidak_ada_subtitle(self):
-        self.assertIsNone(inti.pilih_subtitle_utama({"subtitles": {}, "automatic_captions": {}}))
+        self.assertIsNone(
+            inti.pilih_subtitle_utama({"subtitles": {}, "automatic_captions": {}})
+        )
         self.assertIsNone(inti.pilih_subtitle({}, "id"))
 
 

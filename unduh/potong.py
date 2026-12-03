@@ -26,7 +26,6 @@ import time
 import wave
 from pathlib import Path
 
-from . import inti
 from .inti import KesalahanUnduh
 
 MODEL_BAWAAN = "small"
@@ -97,6 +96,7 @@ def validasi_rentang(mulai: float, sampai: float) -> None:
 
 # ---------------------------------------------------------- Subtitle
 
+
 def geser_kue(kue: list[dict], mulai_ms: int, sampai_ms: int) -> list[dict]:
     """Saring kue absolut ke rentang [mulai_ms, sampai_ms] & geser ke nol.
 
@@ -135,7 +135,7 @@ def pecah_baris(teks: str, maks_karakter: int = 32, maks_baris: int = 2) -> list
     if kini:
         baris.append(kini)
     if len(baris) > maks_baris:
-        baris = baris[: maks_baris - 1] + [" ".join(baris[maks_baris - 1:])]
+        baris = baris[: maks_baris - 1] + [" ".join(baris[maks_baris - 1 :])]
     return baris
 
 
@@ -153,14 +153,10 @@ def kue_rapi(kue: list[dict]) -> list[dict]:
 
 # ------------------------------------------------------------ ffmpeg
 
+
 def _larikan_path_filter(path) -> str:
     """Larikan path berkas untuk dipakai di dalam filtergraph ffmpeg."""
-    return (
-        str(path)
-        .replace("\\", "\\\\")
-        .replace(":", "\\:")
-        .replace("'", "\\'")
-    )
+    return str(path).replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
 
 
 def bangun_filter_video(path_srt) -> str:
@@ -190,17 +186,34 @@ def bangun_perintah_ffmpeg(
 ) -> list[str]:
     """Perintah ffmpeg lengkap untuk memotong & mengolah satu segmen."""
     return [
-        "ffmpeg", "-y",
-        "-ss", f"{mulai:.3f}",
-        "-to", f"{sampai:.3f}",
-        "-i", str(berkas),
-        "-filter_complex", bangun_filter_video(path_srt),
-        "-map", "[v]",
-        "-map", "0:a:0",
-        "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "20",
-        "-r", "30",
-        "-c:a", "aac", "-b:a", "160k",
+        "ffmpeg",
+        "-y",
+        "-ss",
+        f"{mulai:.3f}",
+        "-to",
+        f"{sampai:.3f}",
+        "-i",
+        str(berkas),
+        "-filter_complex",
+        bangun_filter_video(path_srt),
+        "-map",
+        "[v]",
+        "-map",
+        "0:a:0",
+        "-af",
+        "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "medium",
+        "-crf",
+        "20",
+        "-r",
+        "30",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "160k",
         str(keluaran),
     ]
 
@@ -208,10 +221,15 @@ def bangun_perintah_ffmpeg(
 def bangun_perintah_ffprobe(berkas) -> list[str]:
     """Perintah ffprobe untuk laporan singkat hasil potong."""
     return [
-        "ffprobe", "-v", "error",
-        "-show_entries", "format=duration,size",
-        "-show_entries", "stream=codec_type,codec_name,width,height",
-        "-of", "json",
+        "ffprobe",
+        "-v",
+        "error",
+        "-show_entries",
+        "format=duration,size",
+        "-show_entries",
+        "stream=codec_type,codec_name,width,height",
+        "-of",
+        "json",
         str(berkas),
     ]
 
@@ -234,6 +252,7 @@ def ringkasan_probe(data: dict) -> dict:
 
 
 # ---------------------------------------------------------- Transkrip
+
 
 def minta_whisper():
     """Impor faster-whisper; pesan sopan bila extra belum terpasang."""
@@ -302,15 +321,24 @@ def transkrip_segmen(
     akhir_audio = sampai + BANTALAN_DETIK
     wav = Path(folder_kerja) / "audio-segmen.wav"
     perintah_audio = [
-        "ffmpeg", "-y",
-        "-ss", f"{awal_audio:.3f}",
-        "-to", f"{akhir_audio:.3f}",
-        "-i", str(berkas),
-        "-vn", "-ac", "1", "-ar", "16000",
-        "-c:a", "pcm_s16le",
+        "ffmpeg",
+        "-y",
+        "-ss",
+        f"{awal_audio:.3f}",
+        "-to",
+        f"{akhir_audio:.3f}",
+        "-i",
+        str(berkas),
+        "-vn",
+        "-ac",
+        "1",
+        "-ar",
+        "16000",
+        "-c:a",
+        "pcm_s16le",
         str(wav),
     ]
-    proc = subprocess.run(perintah_audio, capture_output=True, text=True)
+    proc = subprocess.run(perintah_audio, check=False, capture_output=True, text=True)
     if proc.returncode != 0 or not wav.exists():
         raise KesalahanUnduh(
             "Gagal mengekstrak audio segmen dengan ffmpeg. "
@@ -323,7 +351,7 @@ def transkrip_segmen(
     sumber_model = str(folder) if folder else nama_model
     try:
         model = WhisperModel(sumber_model, device="cpu", compute_type="int8")
-    except Exception:
+    except Exception:  # noqa: BLE001 — semua kegagalan muat model jadi satu pesan ramah
         raise KesalahanUnduh(
             f"Model '{nama_model}' gagal dimuat. Bila unduhan otomatis "
             "dari Hugging Face bermasalah (rate-limit), unduh berkas "
@@ -345,8 +373,8 @@ def transkrip_segmen(
             continue
         kue.append(
             {
-                "mulai_ms": int(round((awal_audio + seg.start) * 1000)),
-                "selesai_ms": int(round((awal_audio + seg.end) * 1000)),
+                "mulai_ms": round((awal_audio + seg.start) * 1000),
+                "selesai_ms": round((awal_audio + seg.end) * 1000),
                 "baris": [teks],
             }
         )

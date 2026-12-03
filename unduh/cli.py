@@ -74,13 +74,16 @@ def perintah_info(args) -> int:
 
     print(f"Judul            : {judul}")
     print(f"Kanal            : {kanal}")
-    print(f"Durasi           : {inti.format_durasi(durasi)}"
-          + (f" ({int(durasi)} detik)" if durasi else ""))
+    print(
+        f"Durasi           : {inti.format_durasi(durasi)}"
+        + (f" ({int(durasi)} detik)" if durasi else "")
+    )
     print(f"Resolusi terbaik : {resolusi}")
     print(f"Subtitle manual  : {', '.join(manual) if manual else '(tidak ada)'}")
     if otomatis:
-        penting = [k for k in otomatis if k == "id" or k.startswith("id-")
-                   or k == "en" or k.startswith("en-")]
+        penting = [
+            k for k in otomatis if k in ("id", "en") or k.startswith(("id-", "en-"))
+        ]
         lain = len(otomatis) - len(penting)
         ringkas = ", ".join(penting) if penting else ""
         if lain > 0:
@@ -134,13 +137,16 @@ def perintah_ambil(args) -> int:
 
     format_terpilih = None
     for f in info.get("formats") or []:
-        if f.get("height") and f["height"] <= args.maks:
-            if format_terpilih is None or f["height"] > format_terpilih["tinggi"]:
-                format_terpilih = {
-                    "format_id": f.get("format_id"),
-                    "tinggi": f["height"],
-                    "ekstensi": f.get("ext"),
-                }
+        if (
+            f.get("height")
+            and f["height"] <= args.maks
+            and (format_terpilih is None or f["height"] > format_terpilih["tinggi"])
+        ):
+            format_terpilih = {
+                "format_id": f.get("format_id"),
+                "tinggi": f["height"],
+                "ekstensi": f.get("ext"),
+            }
 
     meta = {
         "judul": judul,
@@ -163,9 +169,7 @@ def perintah_ambil(args) -> int:
     print(f"Folder  : {folder}")
     print(f"Video   : {video.name}")
     if subtitle_meta:
-        daftar = ", ".join(
-            f"{b} ({m['sumber']})" for b, m in subtitle_meta.items()
-        )
+        daftar = ", ".join(f"{b} ({m['sumber']})" for b, m in subtitle_meta.items())
         print(f"Subtitle: {daftar}")
     else:
         print("Subtitle: (tidak ada id/en yang tersedia)")
@@ -212,13 +216,17 @@ def perintah_teks(args) -> int:
             "transkrip ini memakai subtitle Inggris "
             f"({pilihan['sumber']}, kode {pilihan['kode']}).\n\n"
         )
-        print("Catatan: subtitle Bahasa Indonesia tidak tersedia; "
-              "memakai subtitle Inggris.")
+        print(
+            "Catatan: subtitle Bahasa Indonesia tidak tersedia; "
+            "memakai subtitle Inggris."
+        )
     tujuan.write_text(catatan + bersih + "\n", encoding="utf-8")
 
     print(f"Transkrip tersimpan: {tujuan}")
-    print(f"Bahasa: {pilihan['bahasa']} | Sumber: {pilihan['sumber']} "
-          f"| Kode: {pilihan['kode']} | ±{len(bersih.split())} kata")
+    print(
+        f"Bahasa: {pilihan['bahasa']} | Sumber: {pilihan['sumber']} "
+        f"| Kode: {pilihan['kode']} | ±{len(bersih.split())} kata"
+    )
     return 0
 
 
@@ -255,18 +263,22 @@ def perintah_potong(args) -> int:
             # SRT dari pengguna: diasumsikan SUDAH tergeser ke nol.
             mentah = Path(args.srt).read_text(encoding="utf-8", errors="replace")
             kue_geser = inti.urai_kue(mentah)
-            print(f"Memakai SRT sendiri: {args.srt} "
-                  f"({len(kue_geser)} baris, transkrip dilewati)")
+            print(
+                f"Memakai SRT sendiri: {args.srt} "
+                f"({len(kue_geser)} baris, transkrip dilewati)"
+            )
         else:
             kue_absolut, detik_proses = potong.transkrip_segmen(
                 berkas, mulai, sampai, args.model, folder_tmp
             )
             kue_geser = potong.geser_kue(
-                kue_absolut, int(round(mulai * 1000)), int(round(sampai * 1000))
+                kue_absolut, round(mulai * 1000), round(sampai * 1000)
             )
-            print(f"Transkrip selesai: model {args.model}, "
-                  f"{len(kue_geser)} baris pada segmen, "
-                  f"proses {detik_proses:.1f} detik")
+            print(
+                f"Transkrip selesai: model {args.model}, "
+                f"{len(kue_geser)} baris pada segmen, "
+                f"proses {detik_proses:.1f} detik"
+            )
 
         path_srt = None
         if kue_geser:
@@ -275,13 +287,15 @@ def perintah_potong(args) -> int:
             path_srt.write_text(konten_srt, encoding="utf-8")
             berkas_srt_samping.write_text(konten_srt, encoding="utf-8")
         else:
-            print("Tidak ada ucapan terdeteksi pada segmen; "
-                  "klip dibuat tanpa subtitle bakar.")
+            print(
+                "Tidak ada ucapan terdeteksi pada segmen; "
+                "klip dibuat tanpa subtitle bakar."
+            )
 
         perintah = potong.bangun_perintah_ffmpeg(
             berkas, mulai, sampai, path_srt, keluaran
         )
-        proc = subprocess.run(perintah, capture_output=True, text=True)
+        proc = subprocess.run(perintah, check=False, capture_output=True, text=True)
         if proc.returncode != 0 or not keluaran.exists():
             baris = [b for b in proc.stderr.splitlines() if b.strip()]
             rincian = baris[-1] if baris else "tidak ada rincian dari ffmpeg"
@@ -293,7 +307,9 @@ def perintah_potong(args) -> int:
 
     proc = subprocess.run(
         potong.bangun_perintah_ffprobe(keluaran),
-        capture_output=True, text=True,
+        check=False,
+        capture_output=True,
+        text=True,
     )
     if proc.returncode == 0:
         ringkas = potong.ringkasan_probe(json.loads(proc.stdout))
@@ -301,13 +317,21 @@ def perintah_potong(args) -> int:
         ukuran = ringkas["ukuran_byte"]
         print(f"Klip jadi   : {keluaran}")
         print(f"Resolusi    : {ringkas['resolusi']}")
-        print(f"Durasi      : {durasi:.1f} detik" if durasi is not None
-              else "Durasi      : -")
-        print(f"Ukuran      : {ukuran / 1_000_000:.1f} MB"
-              if ukuran is not None else "Ukuran      : -")
+        print(
+            f"Durasi      : {durasi:.1f} detik"
+            if durasi is not None
+            else "Durasi      : -"
+        )
+        print(
+            f"Ukuran      : {ukuran / 1_000_000:.1f} MB"
+            if ukuran is not None
+            else "Ukuran      : -"
+        )
         if kue_geser:
-            print(f"Subtitle    : terbakar di video; SRT tersimpan di "
-                  f"{berkas_srt_samping}")
+            print(
+                f"Subtitle    : terbakar di video; SRT tersimpan di "
+                f"{berkas_srt_samping}"
+            )
     else:
         print(f"Klip jadi   : {keluaran} (ffprobe gagal membaca hasilnya)")
     return 0
@@ -317,10 +341,9 @@ def buat_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="unduh",
         description="Pengunduh video untuk agen AI: ambil videonya, "
-                    "ambil teksnya, siap dipotong.",
+        "ambil teksnya, siap dipotong.",
     )
-    parser.add_argument("--versi", action="version",
-                        version=f"Unduh {__version__}")
+    parser.add_argument("--versi", action="version", version=f"Unduh {__version__}")
     sub = parser.add_subparsers(dest="perintah", required=True)
 
     p_info = sub.add_parser("info", help="lihat metadata tanpa mengunduh")
@@ -329,16 +352,24 @@ def buat_parser() -> argparse.ArgumentParser:
 
     p_ambil = sub.add_parser("ambil", help="unduh video + subtitle + meta.json")
     p_ambil.add_argument("url", help="tautan halaman video")
-    p_ambil.add_argument("--maks", type=int, default=720,
-                         help="tinggi video maksimal dalam piksel (bawaan: 720)")
-    p_ambil.add_argument("--keluaran", default=".",
-                         help="folder dasar hasil unduhan (bawaan: folder ini)")
+    p_ambil.add_argument(
+        "--maks",
+        type=int,
+        default=720,
+        help="tinggi video maksimal dalam piksel (bawaan: 720)",
+    )
+    p_ambil.add_argument(
+        "--keluaran",
+        default=".",
+        help="folder dasar hasil unduhan (bawaan: folder ini)",
+    )
     p_ambil.set_defaults(fungsi=perintah_ambil)
 
     p_teks = sub.add_parser("teks", help="ambil subtitle menjadi transkrip bersih")
     p_teks.add_argument("url", help="tautan halaman video")
-    p_teks.add_argument("--keluaran", default=".",
-                        help="folder dasar hasil (bawaan: folder ini)")
+    p_teks.add_argument(
+        "--keluaran", default=".", help="folder dasar hasil (bawaan: folder ini)"
+    )
     p_teks.set_defaults(fungsi=perintah_teks)
 
     p_potong = sub.add_parser(
@@ -346,18 +377,28 @@ def buat_parser() -> argparse.ArgumentParser:
         help="potong video lokal jadi klip vertikal 9:16 + subtitle bakar",
     )
     p_potong.add_argument("berkas", help="berkas video lokal (mp4, mkv, ...)")
-    p_potong.add_argument("--mulai", required=True,
-                          help="waktu mulai, mis. 00:01:01 atau 61.5")
-    p_potong.add_argument("--sampai", required=True,
-                          help="waktu selesai, mis. 00:02:00")
-    p_potong.add_argument("--model", default=potong.MODEL_BAWAAN,
-                          help="model faster-whisper (bawaan: small)")
-    p_potong.add_argument("--keluaran", default=None,
-                          help="berkas mp4 hasil (bawaan: <nama>-klip.mp4 "
-                               "di sebelah berkas sumber)")
-    p_potong.add_argument("--srt", default=None,
-                          help="pakai berkas SRT sendiri yang SUDAH tergeser "
-                               "ke nol; tahap transkrip dilewati")
+    p_potong.add_argument(
+        "--mulai", required=True, help="waktu mulai, mis. 00:01:01 atau 61.5"
+    )
+    p_potong.add_argument(
+        "--sampai", required=True, help="waktu selesai, mis. 00:02:00"
+    )
+    p_potong.add_argument(
+        "--model",
+        default=potong.MODEL_BAWAAN,
+        help="model faster-whisper (bawaan: small)",
+    )
+    p_potong.add_argument(
+        "--keluaran",
+        default=None,
+        help="berkas mp4 hasil (bawaan: <nama>-klip.mp4 di sebelah berkas sumber)",
+    )
+    p_potong.add_argument(
+        "--srt",
+        default=None,
+        help="pakai berkas SRT sendiri yang SUDAH tergeser "
+        "ke nol; tahap transkrip dilewati",
+    )
     p_potong.set_defaults(fungsi=perintah_potong)
 
     return parser
@@ -368,8 +409,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     url = getattr(args, "url", None)
     if url is not None and not inti.validasi_url(url):
-        print(f"Gagal: '{url}' bukan URL http/https yang valid.",
-              file=sys.stderr)
+        print(f"Gagal: '{url}' bukan URL http/https yang valid.", file=sys.stderr)
         return 2
     try:
         return args.fungsi(args)
