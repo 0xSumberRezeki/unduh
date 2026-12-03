@@ -1,60 +1,66 @@
+English | [Bahasa Indonesia](README.id.md)
+
 # Unduh
 
-**Pengunduh video untuk agen AI: ambil videonya, ambil teksnya, siap dipotong.**
+**A video downloader for AI agents: fetch the video, fetch the text, ready to clip.**
 
-Unduh adalah lapisan berbahasa Indonesia di atas [yt-dlp](https://github.com/yt-dlp/yt-dlp),
-dibangun untuk alur clipping channel **@naya.ids**: unduh video sumber beserta
-subtitle-nya, ubah subtitle menjadi transkrip bersih yang enak dibaca agen
-maupun manusia, lalu serahkan ke tahap pemotongan.
+Unduh is an Indonesian-language layer on top of
+[yt-dlp](https://github.com/yt-dlp/yt-dlp), built for the **@naya.ids**
+clipping workflow: download a source video together with its subtitles,
+turn the subtitles into a clean transcript that agents and humans can
+read, then hand it over to the cutting stage.
 
-## Latar, sejujurnya
+## The honest background
 
-- **Mesinnya bukan tulisan kami.** Ekstraksi & pengunduhan dilakukan oleh
-  yt-dlp, proyek open-source mapan berlisensi Unlicense. Unduh
-  menyatakannya terbuka sebagai dependensi (lihat `NOTICES`), bukan
-  mengklaimnya sebagai karya sendiri.
-- **Yang milik kami adalah lapisannya:** perintah berbahasa Indonesia,
-  bawaan yang sesuai alur clipping (video ≤720p + subtitle id/en +
-  transkrip bersih), penamaan berkas yang rapi, dan berkas `meta.json`
-  yang menemani setiap unduhan.
-- **Tool ini tidak menembus gerbang anti-bot.** Bila sebuah platform
-  menolak unduhan tamu dari suatu jaringan — seperti YouTube dari alamat
-  IP VM kami, terbukti saat pengujian 2 Desember 2026 — Unduh melaporkan
-  penolakan itu apa adanya dengan pesan Bahasa Indonesia. Dari jaringan
-  yang tidak digerbang (misalnya PC/rumahmu sendiri), tool yang sama
-  berjalan normal.
-- **Tidak ada opsi cookie/login sejak v0.1 — ini keputusan desain,**
-  dipertahankan di v0.2. Unduh tidak akan pernah memakai kredensial
-  akun sebagai jalan pintas melewati gerbang platform.
+- **The engine is not ours.** Extraction and downloading are done by
+  yt-dlp, an established open-source project under the Unlicense.
+  Unduh declares it openly as a dependency (see `NOTICES`) instead of
+  claiming it as its own work.
+- **What is ours is the layer:** Indonesian-language commands,
+  clipping-friendly defaults (video ≤720p + id/en subtitles + a clean
+  transcript), tidy file naming, and a `meta.json` file accompanying
+  every download.
+- **This tool does not punch through anti-bot gates.** When a platform
+  refuses guest downloads from a network — as YouTube does from our
+  VM's IP address, proven during testing on 2 December 2026 — Unduh
+  reports that refusal as-is, with a clear Indonesian message. From a
+  network that is not gated (for example your own PC at home), the
+  same tool works normally.
+- **There is no cookie/login option, since v0.1 — this is a design
+  decision,** kept in v0.2. Unduh will never use account credentials
+  as a shortcut around a platform gate.
 
-Gunakan hanya untuk konten yang kamu miliki atau yang pemiliknya
-mengizinkan. Hormati hak cipta dan syarat layanan platform asal.
+Use it only for content you own or whose owner permits it. Respect
+copyright and the source platform's terms of service.
 
-## Pasang
+## Install
 
-Butuh Python ≥ 3.10. Dari folder repo ini:
+Requires Python ≥ 3.10. From this repo folder:
 
 ```bash
 pip install .
 ```
 
-Itu memasang perintah `unduh` beserta yt-dlp (versi teruji: 2026.11.23).
-ffmpeg hanya dibutuhkan yt-dlp bila video perlu digabung/dikonversi.
+That installs the `unduh` command together with yt-dlp (tested
+version: 2026.11.23). ffmpeg is only needed by yt-dlp when a video has
+to be merged or converted.
 
-Untuk perintah `potong` (v0.2+), pasang extra-nya — ini menambah
-faster-whisper untuk transkrip lokal; inti Unduh tetap ringan:
+For the `potong` command (v0.2+), install the extra — it adds
+faster-whisper for local transcription; the Unduh core stays light:
 
 ```bash
 pip install ".[potong]"
 ```
 
-`potong` juga butuh `ffmpeg` dan `ffprobe` terpasang di sistem.
+`potong` also requires `ffmpeg` and `ffprobe` installed on the system.
 
-## Tiga perintah v0.1
+## The three v0.1 commands
 
-### `unduh info <url>` — lihat dulu, tanpa mengunduh
+(The CLI speaks Indonesian; outputs below are shown verbatim.)
 
-Format keluarannya seperti ini (ilustrasi):
+### `unduh info <url>` — look first, without downloading
+
+Output format (illustration):
 
 ```
 $ unduh info https://youtu.be/xxxx
@@ -66,81 +72,81 @@ Subtitle manual  : (tidak ada)
 Subtitle otomatis: id (+120 bahasa lain)
 ```
 
-### `unduh ambil <url> [--maks 720]` — unduh paket clipping
+### `unduh ambil <url> [--maks 720]` — download a clipping package
 
-Menghasilkan satu folder rapi bernama judul video:
+Produces one tidy folder named after the video title:
 
 ```
-<judul-video>/
-├── video.mp4     — video mp4, tinggi maksimal sesuai --maks (bawaan 720)
-├── sub.id.srt    — subtitle Bahasa Indonesia (bila ada)
-├── sub.en.srt    — subtitle Bahasa Inggris (bila ada)
-└── meta.json     — judul, url, kanal, durasi, tanggal ambil, format terpilih
+<video-title>/
+├── video.mp4     — mp4 video, max height per --maks (default 720)
+├── sub.id.srt    — Indonesian subtitles (if available)
+├── sub.en.srt    — English subtitles (if available)
+└── meta.json     — title, url, channel, duration, fetch date, chosen format
 ```
 
-Pemilihan subtitle per bahasa: manual diutamakan, otomatis jadi cadangan.
-Unduh menolak menulis di luar folder keluaran (`--keluaran`, bawaan:
-folder kerja saat ini).
+Subtitle selection per language: manual subtitles are preferred,
+automatic ones are the fallback. Unduh refuses to write outside the
+output folder (`--keluaran`, default: the current working folder).
 
-### `unduh teks <url>` — transkrip bersih saja
+### `unduh teks <url>` — clean transcript only
 
-Mengambil subtitle terbaik (urutan: manual id → otomatis id → manual en →
-otomatis en) dan menulis `transkrip.txt`: **tanpa stempel waktu, tanpa
-baris ganda berturut-turut** (ciri khas subtitle otomatis YouTube),
-digabung menjadi paragraf. Bila Bahasa Indonesia tidak tersedia dan
-Inggris yang dipakai, berkasnya diberi catatan di bagian atas dan
-terminal juga memberitahu.
+Fetches the best subtitle (order: manual id → automatic id → manual en
+→ automatic en) and writes `transkrip.txt`: **no timestamps, no
+consecutive duplicate lines** (the hallmark of YouTube automatic
+captions), merged into paragraphs. If Indonesian is unavailable and
+English is used instead, the file gets a note at the top and the
+terminal tells you as well.
 
-### `unduh potong <berkas> --mulai T --sampai T` — klip vertikal (BARU di v0.2)
+### `unduh potong <file> --mulai T --sampai T` — vertical clip (NEW in v0.2)
 
-Memotong berkas video **lokal** menjadi klip vertikal 1080×1920 siap
-tayang, menyambung langsung ke alur clipping:
+Cuts a **local** video file into a ready-to-air vertical 1080×1920
+clip, connecting straight into the clipping workflow:
 
 ```bash
 unduh potong sumber.mp4 --mulai 00:01:01,760 --sampai 00:02:00,580 \
     --model small --keluaran klip.mp4
 ```
 
-Alurnya:
+The pipeline:
 
-1. **Transkrip segmen saja** — hanya rentang yang diminta (±30 detik
-   bantalan) ditranskrip lokal dengan faster-whisper (bahasa `id`;
-   model bawaan `small`, ganti dengan `--model`). Model dimuat dari
-   folder lokal bila ada (`$UNDUH_FOLDER_MODEL`,
-   `~/.cache/unduh/model-<nama>`, atau `./model-<nama>`) — berguna
-   bila unduhan Hugging Face kena rate-limit; unduh berkas modelnya
-   manual dari domain resmi huggingface.co. Unduh tidak memakai
-   cermin pihak ketiga.
-2. **Subtitle digeser ke nol**, dipecah maks 2 baris, lalu **dibakar**
-   ke video: font tebal putih, outline hitam, bawah-tengah.
-3. **Reframe vertikal blur-pad** — video utuh di tengah bingkai
-   1080×1920, latar blur dari video itu sendiri (tidak ada wajah
-   terpotong seperti pada crop tengah).
-4. **Loudnorm −14 LUFS**, H.264 + AAC, 30 fps. SRT segmen ikut
-   tersimpan di sebelah klip (`<nama-klip>.srt`) untuk diperiksa.
-5. Laporan ffprobe singkat (resolusi/durasi/ukuran) tercetak di
-   terminal.
+1. **Segment-only transcription** — only the requested range (±30
+   seconds of padding) is transcribed locally with faster-whisper
+   (language `id`; default model `small`, change with `--model`). The
+   model is loaded from a local folder when present
+   (`$UNDUH_FOLDER_MODEL`, `~/.cache/unduh/model-<name>`, or
+   `./model-<name>`) — useful when Hugging Face downloads hit a rate
+   limit; download the model files manually from the official
+   huggingface.co domain. Unduh does not use third-party mirrors.
+2. **Subtitles shifted to zero**, split to max 2 lines, then
+   **burned in**: bold white font, black outline, bottom-centre.
+3. **Vertical blur-pad reframe** — the full video sits in the centre
+   of the 1080×1920 frame with a blurred background taken from the
+   video itself (no faces cropped away like a centre crop would).
+4. **Loudnorm −14 LUFS**, H.264 + AAC, 30 fps. The segment SRT is
+   saved next to the clip (`<clip-name>.srt`) for inspection.
+5. A short ffprobe report (resolution/duration/size) is printed to
+   the terminal.
 
-Format waktu fleksibel: `HH:MM:SS`, `MM:SS`, atau detik polos;
-pecahan dengan `.` atau `,`. Rentang tidak valid (`--sampai` ≤
-`--mulai`) ditolak dengan pesan yang jelas.
+Time formats are flexible: `HH:MM:SS`, `MM:SS`, or plain seconds;
+fractions with `.` or `,`. An invalid range (`--sampai` ≤ `--mulai`)
+is rejected with a clear message.
 
-Punya SRT sendiri yang sudah dikoreksi dan sudah tergeser ke nol?
-Lewati transkrip dengan `--srt berkas.srt` — alur render yang sama
-memakai subtitle-mu.
+Already have your own corrected SRT, shifted to zero? Skip the
+transcription with `--srt file.srt` — the same render pipeline uses
+your subtitles.
 
-Pemilihan momennya sendiri **masih manual** (agen/manusia membaca
-transkrip penuh dari `unduh teks` atau transkrip lokal, lalu
-menentukan `--mulai`/`--sampai`) — otomatisasi pemilihan momen
-belum ada di v0.2.
+Moment selection itself is **still manual** (the agent/human reads the
+full transcript from `unduh teks` or a local transcription, then picks
+`--mulai`/`--sampai`) — automatic moment selection does not exist in
+v0.2 yet.
 
-## Kesalahan ditangani dengan sopan
+## Errors are handled politely
 
-URL tidak valid, gerbang anti-bot platform, video privat, video tak
-tersedia, dan gangguan jaringan masing-masing menghasilkan pesan Bahasa
-Indonesia yang jelas dan kode keluar non-nol — bukan tumpukan traceback.
+Invalid URLs, platform anti-bot gates, private videos, unavailable
+videos, and network problems each produce a clear Indonesian message
+and a non-zero exit code — not a traceback pile.
 
-Contoh nyata dari VM yang digerbang YouTube (2 Des 2026):
+A real example from our YouTube-gated VM (2 Dec 2026):
 
 ```
 $ unduh info https://youtu.be/BXhDWwFWKT0
@@ -148,103 +154,96 @@ Gagal: Gagal terhubung ke platform. Periksa koneksi internet lalu coba lagi.
 (kode keluar 7)
 ```
 
-## Hasil uji v0.1.0
+## Test results v0.1.0
 
-- **30 tes unit, semua lulus** — tanpa jaringan: sanitasi nama berkas,
-  pembersihan VTT/SRT → teks, konversi ke SRT, pemilihan subtitle,
-  susunan perintah yt-dlp (termasuk memastikan tidak ada opsi cookie),
-  klasifikasi kesalahan, penjagaan folder keluaran, validasi URL.
-- **Demo unduh nyata:** berkas contoh publik dari SampleLib
-  (`sample-5s.mp4`) terunduh utuh — terverifikasi ffprobe: H.264 + AAC,
-  5,76 detik, 2.848.208 byte, ditemani `meta.json` yang benar.
-- **Demo YouTube dari VM kami:** ditolak di tingkat jaringan oleh
-  YouTube (gerbang anti-bot) dan ditangani dengan pesan sopan di atas —
-  sesuai catatan kejujuran di bagian Latar.
+- **30 unit tests, all passing** — no network: file-name sanitising,
+  VTT/SRT cleaning → text, conversion to SRT, subtitle selection,
+  yt-dlp command construction (including verifying there is no cookie
+  option), error classification, output-folder guarding, URL
+  validation.
+- **Real download demo:** a public sample file from SampleLib
+  (`sample-5s.mp4`) downloaded intact — ffprobe-verified: H.264 + AAC,
+  5.76 seconds, 2,848,208 bytes, accompanied by a correct `meta.json`.
+- **YouTube demo from our VM:** refused at the network level by
+  YouTube (anti-bot gate) and handled with the polite message above —
+  as noted honestly in the background section.
 
-## Hasil uji v0.2.0
+## Test results v0.2.0
 
-- **61 tes unit, semua lulus** — 30 tes v0.1 plus 31 tes baru untuk
-  `potong`, semua tanpa jaringan: penguraian waktu (`HH:MM:SS`,
-  `MM:SS`, detik polos, pecahan koma/titik), penolakan rentang tidak
-  valid, penggeseran & penjepitan kue segmen ke nol, pemecahan baris
-  maks 2, susunan perintah ffmpeg (blur-pad 1080×1920 + `subtitles`
-  + `loudnorm=I=-14` terverifikasi hadir), ringkasan ffprobe, dan
-  penguraian argumen CLI.
-- **Demo perbaikan nyata (2 Des 2026):** perintah `unduh potong`
-  dijalankan pada video uji yang sama dengan uji v1 (sketsa komedi
-  ±20 menit) dan segmen yang sama (00:01:01,760–00:02:00,580),
-  membandingkan transkrip model `base` (v1) vs `small` (v0.2):
-  - Salah dengar khas base yang **hilang** di small: "spikap" →
-    **"speak up"** (2×), "ngomong awur" → "ngawur", "ngasus" →
-    "kasus", "Semangga" → "Semangat", "Ayuh" → "Ayo",
-    "Kayak yang" → "Kayaknya", "lemmas" → "lemas".
-  - Small **tidak selalu lebih baik**: ia memperkenalkan salah
-    dengar baru ("Jadi" → "Lati", sisipan "sama kalian", satu baris
-    halusinasi "Naikkan gaji juga deh"), dan keduanya sama-sama
-    gagal pada ucapan tumpang-tindih/tertawa ("Dia cuma
-    tidur-tiduran" tetap kacau di keduanya; "lebih baik" tetap
-    terbaca "lebih balik" 2×). Kesimpulan jujur: small menaikkan
-    lantai kualitas secara nyata, tapi koreksi manual atas SRT
-    tetap bagian dari alur (di demo ini: 14 teks dibetulkan, 5
-    baris tak terverifikasi dibuang — persis pola koreksi v1).
-  - Transkrip small untuk segmen ±1 menit (plus bantalan 30 detik
-    di kedua sisi, total audio ±119 detik): **44,2 detik** proses
-    di CPU mesin kami.
-  - Klip hasil terverifikasi: **H.264 1080×1920, 30 fps, AAC,
-    58,9 detik, 17,0 MB, loudness terukur −13,58 LUFS**; frame
-    contoh diperiksa — kedua wajah utuh (blur-pad), subtitle
-    terbaca besar dan jelas.
+- **61 unit tests, all passing** — the 30 v0.1 tests plus 31 new tests
+  for `potong`, all without network: time parsing (`HH:MM:SS`, `MM:SS`,
+  plain seconds, comma/dot fractions), invalid-range rejection,
+  segment-cue shifting & clamping to zero, max-2-line splitting,
+  ffmpeg command construction (blur-pad 1080×1920 + `subtitles` +
+  `loudnorm=I=-14` verified present), ffprobe summary, and CLI
+  argument parsing.
+- **Real improvement demo (2 Dec 2026):** the `unduh potong` command
+  was run on the same test video as the v1 trial (a ±20-minute comedy
+  sketch) and the same segment (00:01:01.760–00:02:00.580), comparing
+  `base` (v1) vs `small` (v0.2) model transcripts:
+  - Typical base mishearings **gone** in small: "spikap" → **"speak
+    up"** (2×), "ngomong awur" → "ngawur", "ngasus" → "kasus",
+    "Semangga" → "Semangat", "Ayuh" → "Ayo", "Kayak yang" →
+    "Kayaknya", "lemmas" → "lemas".
+  - Small is **not always better**: it introduced new mishearings
+    ("Jadi" → "Lati", an inserted "sama kalian", one hallucinated
+    line "Naikkan gaji juga deh"), and both models fail on
+    overlapping speech/laughter ("Dia cuma tidur-tiduran" is garbled
+    in both; "lebih baik" is still read as "lebih balik" 2×). The
+    honest conclusion: small raises the quality floor noticeably,
+    but manual SRT correction remains part of the workflow (in this
+    demo: 14 texts corrected, 5 unverifiable lines dropped — the
+    same correction pattern as v1).
+  - Small transcription for a ±1-minute segment (plus 30 seconds of
+    padding on both sides, ±119 seconds of audio in total): **44.2
+    seconds** of processing on our CPU.
+  - The resulting clip verified: **H.264 1080×1920, 30 fps, AAC,
+    58.9 seconds, 17.0 MB, measured loudness −13.58 LUFS**; sample
+    frames inspected — both faces intact (blur-pad), subtitles large
+    and clearly readable.
 
-## Catatan rilis
+## Honest limits
 
-### v0.2.0 (2 Des 2026)
-- **BARU:** perintah `unduh potong` — potong video lokal jadi klip
-  vertikal 1080×1920 blur-pad + subtitle bakar + loudnorm −14 LUFS,
-  dengan transkrip segmen lokal faster-whisper (extra opsional
-  `unduh-video[potong]`; inti tetap hanya yt-dlp).
-- Opsi `--srt` untuk memakai SRT terkoreksi sendiri (transkrip
-  dilewati); SRT segmen selalu tersimpan di sebelah klip hasil.
-- Model Whisper dimuat dari folder lokal bila tersedia — tanpa
-  cermin pihak ketiga.
-- Tetap **tanpa opsi cookie/login**.
+- Moment selection is still manual; there is no automatic
+  hook-ranking yet.
+- Even the `small` transcription model still needs manual correction
+  on fast/crowded speech; the `medium` preset has not been tried yet.
+- The successful live path of `unduh teks` on real YouTube subtitles
+  has not been proven from our VM (YouTube is gated there); it awaits
+  a first proof on an ungated network.
+- Rendering is CPU-bound: about ±2.5 minutes for a 1-minute clip on
+  our shared CPU.
 
-### v0.1.0 (2 Des 2026)
-- Rilis pertama: `info`, `ambil`, `teks` di atas yt-dlp.
+## Release notes
 
-## Peta jalan
+### v0.2.0 (2 Dec 2026)
+- **NEW:** the `unduh potong` command — cut a local video into a
+  vertical 1080×1920 blur-pad clip + burned subtitles + −14 LUFS
+  loudnorm, with local faster-whisper segment transcription (optional
+  extra `unduh-video[potong]`; the core stays yt-dlp-only).
+- A `--srt` option to use your own corrected SRT (transcription
+  skipped); the segment SRT is always saved next to the output clip.
+- Whisper models load from a local folder when available — no
+  third-party mirrors.
+- Still **no cookie/login option**.
 
-- ~~Perintah `unduh potong`~~ — **SELESAI di v0.2.0** (potong momen +
-  reframe vertikal + subtitle bakar; pemilihan momen masih manual).
-- Pemilihan momen otomatis dari transkrip (calon segmen berperingkat
-  hook) — belum ada; saat ini agen/manusia yang memilih.
-- Integrasi **Sambung** — menjalankan unduhan dari PC pengguna sendiri
-  (jaringan rumah yang tidak digerbang) atas perintah agen.
-- Pilihan model transkrip yang lebih besar (`medium`) sebagai
-  preset kualitas untuk materi bicara cepat/ramai.
+### v0.1.0 (2 Dec 2026)
+- First release: `info`, `ambil`, `teks` on top of yt-dlp.
 
-## Lisensi
+## Roadmap
 
-Kode lapisan Unduh: **Apache License 2.0** (berkas `LICENSE`).
-Mesin yt-dlp: **Unlicense** (berkas `NOTICES`).
+- ~~The `unduh potong` command~~ — **DONE in v0.2.0** (moment cutting
+  + vertical reframe + burned subtitles; moment selection still
+  manual).
+- Automatic moment selection from the transcript (hook-ranked segment
+  candidates) — not built yet; today the agent/human chooses.
+- **Sambung** integration — running downloads from the user's own PC
+  (an ungated home network) on the agent's command.
+- A larger transcription model option (`medium`) as a quality preset
+  for fast/crowded material.
 
----
+## License
 
-## English summary
-
-**Unduh** ("download") is an Indonesian-language layer on top of yt-dlp,
-built for the @naya.ids clipping workflow. yt-dlp is the extraction
-engine — openly declared as a dependency, not our work. Ours is the
-layer: four commands (`info`, `ambil`, `teks`, and since v0.2 `potong`),
-clipping-friendly defaults (≤720p mp4 + id/en subtitles + a cleaned,
-timestamp-free, de-duplicated `transkrip.txt`), tidy per-video folders
-with `meta.json`, and polite Indonesian error messages. `potong` cuts a
-**local** video file into a vertical 1080×1920 blur-padded clip with
-burned-in subtitles and −14 LUFS loudnorm, transcribing just the
-requested segment locally with faster-whisper (optional extra
-`unduh-video[potong]`; the core stays yt-dlp-only). Moment selection is
-still manual. By design there is **no cookie/login option**: when a
-platform bot-gates guest downloads from a network (as YouTube does from
-our VM, proven 2 Dec 2026), Unduh reports the refusal honestly instead
-of working around it; from an ungated network (e.g. your own PC) the
-same tool just works. Layer code: Apache-2.0. yt-dlp: Unlicense.
-faster-whisper: MIT.
+The Unduh layer code: **Apache License 2.0** (the `LICENSE` file).
+The yt-dlp engine: **Unlicense** (the `NOTICES` file).
+faster-whisper: MIT (also in `NOTICES`).
